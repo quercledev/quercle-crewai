@@ -1,200 +1,236 @@
 # quercle-crewai
 
-CrewAI tools for [Quercle](https://quercle.dev) web search and URL fetching.
+Quercle web search and fetch tools for [CrewAI](https://docs.crewai.com/).
 
 ## Installation
 
 ```bash
 uv add quercle-crewai
-```
-
-Or with pip:
-
-```bash
+# or
 pip install quercle-crewai
 ```
 
-## Quick Start
-
-```python
-from quercle_crewai import QuercleSearchTool, QuercleFetchTool
-
-# Initialize tools (uses QUERCLE_API_KEY env var by default)
-search = QuercleSearchTool()
-fetch = QuercleFetchTool()
-
-# Or with explicit API key
-search = QuercleSearchTool(api_key="qk_...")
-fetch = QuercleFetchTool(api_key="qk_...")
-```
-
-## Standalone Tool Usage
-
-Use the tools directly without any agent:
-
-### Search
-
-```python
-from quercle_crewai import QuercleSearchTool
-
-search = QuercleSearchTool()
-
-# Basic search
-result = search.run(query="What is TypeScript?")
-print(result)
-
-# With domain filtering
-result = search.run(
-    query="machine learning tutorials",
-    allowed_domains=["*.edu", "*.org"],
-    blocked_domains=["ads.com"],
-)
-```
-
-### Fetch
-
-```python
-from quercle_crewai import QuercleFetchTool
-
-fetch = QuercleFetchTool()
-
-result = fetch.run(
-    url="https://docs.python.org/3/whatsnew/3.12.html",
-    prompt="Summarize the key new features in bullet points",
-)
-print(result)
-```
-
-## Usage with CrewAI Agents
-
-### Basic Agent Setup
-
-```python
-from crewai import Agent, Task, Crew
-from quercle_crewai import QuercleSearchTool, QuercleFetchTool
-
-# Initialize tools
-search_tool = QuercleSearchTool()
-fetch_tool = QuercleFetchTool()
-
-# Create an agent with Quercle tools
-researcher = Agent(
-    role="Research Analyst",
-    goal="Find and analyze information from the web",
-    backstory="You are an expert researcher who finds accurate information.",
-    tools=[search_tool, fetch_tool],
-    verbose=True,
-)
-
-# Create a task
-research_task = Task(
-    description="Research the latest features in Python 3.13 and summarize them.",
-    expected_output="A summary of Python 3.13 features with key highlights.",
-    agent=researcher,
-)
-
-# Run the crew
-crew = Crew(
-    agents=[researcher],
-    tasks=[research_task],
-    verbose=True,
-)
-
-result = crew.kickoff()
-print(result)
-```
-
-### Multi-Agent Example
-
-```python
-from crewai import Agent, Task, Crew
-from quercle_crewai import QuercleSearchTool, QuercleFetchTool
-
-# Tools
-search_tool = QuercleSearchTool()
-fetch_tool = QuercleFetchTool()
-
-# Research agent - finds information
-researcher = Agent(
-    role="Web Researcher",
-    goal="Find relevant information from the web",
-    backstory="Expert at finding and extracting information from web sources.",
-    tools=[search_tool, fetch_tool],
-)
-
-# Writer agent - synthesizes information
-writer = Agent(
-    role="Content Writer",
-    goal="Write clear and engaging content based on research",
-    backstory="Skilled writer who creates well-structured content.",
-)
-
-# Tasks
-research_task = Task(
-    description="Research the benefits and challenges of remote work in 2024.",
-    expected_output="Detailed research findings with sources.",
-    agent=researcher,
-)
-
-writing_task = Task(
-    description="Write a blog post based on the research findings.",
-    expected_output="A well-written blog post about remote work.",
-    agent=writer,
-    context=[research_task],
-)
-
-# Create and run crew
-crew = Crew(
-    agents=[researcher, writer],
-    tasks=[research_task, writing_task],
-    verbose=True,
-)
-
-result = crew.kickoff()
-```
-
-## Configuration
-
-### Environment Variable
+## Setup
 
 Set your API key as an environment variable:
 
 ```bash
-export QUERCLE_API_KEY=qk_your_api_key_here
+export QUERCLE_API_KEY=qk_...
 ```
 
-### Tool Parameters
+Get your API key at [quercle.dev](https://quercle.dev).
 
-Both tools accept these optional parameters:
-
-- `api_key`: Your Quercle API key (falls back to `QUERCLE_API_KEY` env var)
-- `timeout`: Request timeout in seconds
+## Quick Start
 
 ```python
-tool = QuercleSearchTool(
-    api_key="qk_...",
-    timeout=60.0,
+from crewai import Agent, Task, Crew
+from quercle_crewai import QuercleSearchTool, QuercleFetchTool
+
+researcher = Agent(
+    role="Research Analyst",
+    goal="Find and analyze the latest information",
+    backstory="You are an expert research analyst.",
+    tools=[QuercleSearchTool(), QuercleFetchTool()],
 )
+
+task = Task(
+    description="Research the latest developments in AI agents",
+    expected_output="A summary of key developments",
+    agent=researcher,
+)
+
+crew = Crew(agents=[researcher], tasks=[task])
+result = crew.kickoff()
+print(result)
 ```
 
-## Tool Descriptions
+## Tools
 
-### QuercleSearchTool
+| Tool | Description |
+|---|---|
+| `QuercleSearchTool` | AI-synthesized web search with citations |
+| `QuercleFetchTool` | Fetch a URL and analyze its content with AI |
+| `QuercleRawSearchTool` | Raw web search results without AI synthesis |
+| `QuercleRawFetchTool` | Raw URL content (markdown/HTML) without AI processing |
+| `QuercleExtractTool` | Extract content chunks relevant to a query from a URL |
 
-- **Name**: `quercle_search`
-- **Description**: Search the web and get AI-synthesized answers with citations
-- **Arguments**:
-  - `query` (required): The search query
-  - `allowed_domains` (optional): List of domains to include (e.g., `["*.edu"]`)
-  - `blocked_domains` (optional): List of domains to exclude
+## Direct Tool Usage
 
-### QuercleFetchTool
+### Sync
 
-- **Name**: `quercle_fetch`
-- **Description**: Fetch a URL and analyze its content with AI
-- **Arguments**:
-  - `url` (required): The URL to fetch
-  - `prompt` (required): Instructions for content analysis
+```python
+from quercle_crewai import (
+    QuercleSearchTool,
+    QuercleFetchTool,
+    QuercleRawSearchTool,
+    QuercleRawFetchTool,
+    QuercleExtractTool,
+)
+
+# AI-synthesized search
+search = QuercleSearchTool()
+result = search._run(query="best practices for building AI agents")
+print(result)
+
+# Search with domain filtering
+result = search._run(
+    query="Python documentation",
+    allowed_domains=["docs.python.org"],
+)
+
+# Fetch and analyze a page with AI
+fetch = QuercleFetchTool()
+result = fetch._run(
+    url="https://en.wikipedia.org/wiki/Python_(programming_language)",
+    prompt="Summarize the key features of Python",
+)
+print(result)
+
+# Raw search results (no AI synthesis)
+raw_search = QuercleRawSearchTool()
+result = raw_search._run(query="Python web frameworks", format="markdown")
+print(result)
+
+# Raw URL content (no AI processing)
+raw_fetch = QuercleRawFetchTool()
+result = raw_fetch._run(url="https://example.com", format="markdown")
+print(result)
+
+# Extract relevant content from a URL
+extract = QuercleExtractTool()
+result = extract._run(
+    url="https://example.com/pricing",
+    query="pricing details",
+    format="markdown",
+)
+print(result)
+```
+
+### Async
+
+```python
+import asyncio
+from quercle_crewai import (
+    QuercleSearchTool,
+    QuercleFetchTool,
+    QuercleRawSearchTool,
+    QuercleRawFetchTool,
+    QuercleExtractTool,
+)
+
+async def main():
+    # AI-synthesized search
+    search = QuercleSearchTool()
+    result = await search._arun(query="latest AI agent frameworks")
+    print(result)
+
+    # Fetch and analyze with AI
+    fetch = QuercleFetchTool()
+    result = await fetch._arun(
+        url="https://en.wikipedia.org/wiki/TypeScript",
+        prompt="What is TypeScript?",
+    )
+    print(result)
+
+    # Raw search results
+    raw_search = QuercleRawSearchTool()
+    result = await raw_search._arun(query="Python web frameworks")
+    print(result)
+
+    # Raw URL content
+    raw_fetch = QuercleRawFetchTool()
+    result = await raw_fetch._arun(url="https://example.com")
+    print(result)
+
+    # Extract relevant content
+    extract = QuercleExtractTool()
+    result = await extract._arun(
+        url="https://example.com/docs",
+        query="authentication setup",
+    )
+    print(result)
+
+asyncio.run(main())
+```
+
+### Custom API Key
+
+```python
+search = QuercleSearchTool(api_key="qk_...")
+fetch = QuercleFetchTool(api_key="qk_...")
+raw_search = QuercleRawSearchTool(api_key="qk_...")
+raw_fetch = QuercleRawFetchTool(api_key="qk_...")
+extract = QuercleExtractTool(api_key="qk_...")
+```
+
+## Agentic Usage
+
+### Multi-Agent Crew
+
+```python
+from crewai import Agent, Task, Crew
+from quercle_crewai import (
+    QuercleSearchTool,
+    QuercleFetchTool,
+    QuercleRawSearchTool,
+    QuercleRawFetchTool,
+    QuercleExtractTool,
+)
+
+search = QuercleSearchTool()
+fetch = QuercleFetchTool()
+raw_search = QuercleRawSearchTool()
+raw_fetch = QuercleRawFetchTool()
+extract = QuercleExtractTool()
+
+researcher = Agent(
+    role="Web Researcher",
+    goal="Find the most relevant and up-to-date information on {topic}",
+    backstory="You are a skilled web researcher who finds authoritative sources.",
+    tools=[search, fetch, raw_search, raw_fetch, extract],
+)
+
+writer = Agent(
+    role="Content Writer",
+    goal="Write a clear, concise summary of the research on {topic}",
+    backstory="You are a technical writer who distills complex topics into readable summaries.",
+)
+
+research_task = Task(
+    description="Search the web for the latest information about {topic}. "
+    "Find the most relevant pages and analyze their content.",
+    expected_output="Detailed research findings with sources",
+    agent=researcher,
+)
+
+writing_task = Task(
+    description="Based on the research, write a concise summary about {topic}.",
+    expected_output="A well-structured summary in 3-5 paragraphs",
+    agent=writer,
+    context=[research_task],
+)
+
+crew = Crew(agents=[researcher, writer], tasks=[research_task, writing_task])
+result = crew.kickoff(inputs={"topic": "WebAssembly in 2025"})
+print(result)
+```
+
+## API Reference
+
+| Tool | Parameters |
+|---|---|
+| `QuercleSearchTool` | `query`, `allowed_domains?`, `blocked_domains?` |
+| `QuercleFetchTool` | `url`, `prompt` |
+| `QuercleRawSearchTool` | `query`, `format?`, `use_safeguard?` |
+| `QuercleRawFetchTool` | `url`, `format?`, `use_safeguard?` |
+| `QuercleExtractTool` | `url`, `query`, `format?`, `use_safeguard?` |
+
+## Configuration
+
+| Parameter | Default | Description |
+|---|---|---|
+| `api_key` | `QUERCLE_API_KEY` env var | Your Quercle API key |
+| `timeout` | `None` | Request timeout in seconds |
 
 ## License
 
