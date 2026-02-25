@@ -10,6 +10,7 @@ from quercle import (
     QuercleClient,
     tool_metadata,
 )
+from quercle.models import ExtractBodyFormat, RawFetchBodyFormat, RawSearchBodyFormat
 
 
 class QuercleFetchInput(BaseModel):
@@ -37,7 +38,7 @@ class QuercleRawFetchInput(BaseModel):
     """Input schema for QuercleRawFetchTool."""
 
     url: str = Field(description=tool_metadata["raw_fetch"]["parameters"]["url"])
-    format: Optional[str] = Field(
+    format: Optional[RawFetchBodyFormat] = Field(
         default=None,
         description=tool_metadata["raw_fetch"]["parameters"]["format"],
     )
@@ -51,7 +52,7 @@ class QuercleRawSearchInput(BaseModel):
     """Input schema for QuercleRawSearchTool."""
 
     query: str = Field(description=tool_metadata["raw_search"]["parameters"]["query"])
-    format: Optional[str] = Field(
+    format: Optional[RawSearchBodyFormat] = Field(
         default=None,
         description=tool_metadata["raw_search"]["parameters"]["format"],
     )
@@ -66,7 +67,7 @@ class QuercleExtractInput(BaseModel):
 
     url: str = Field(description=tool_metadata["extract"]["parameters"]["url"])
     query: str = Field(description=tool_metadata["extract"]["parameters"]["query"])
-    format: Optional[str] = Field(
+    format: Optional[ExtractBodyFormat] = Field(
         default=None,
         description=tool_metadata["extract"]["parameters"]["format"],
     )
@@ -230,7 +231,7 @@ class QuercleRawFetchTool(QuercleBaseTool):
     def _run(
         self,
         url: str,
-        format: Optional[str] = None,
+        format: RawFetchBodyFormat | None = None,
         use_safeguard: Optional[bool] = None,
     ) -> str:
         """Execute a synchronous raw URL fetch.
@@ -252,7 +253,7 @@ class QuercleRawFetchTool(QuercleBaseTool):
     async def _arun(
         self,
         url: str,
-        format: Optional[str] = None,
+        format: RawFetchBodyFormat | None = None,
         use_safeguard: Optional[bool] = None,
     ) -> str:
         """Execute an asynchronous raw URL fetch.
@@ -290,7 +291,7 @@ class QuercleRawSearchTool(QuercleBaseTool):
     def _run(
         self,
         query: str,
-        format: Optional[str] = None,
+        format: RawSearchBodyFormat | None = None,
         use_safeguard: Optional[bool] = None,
     ) -> str:
         """Execute a synchronous raw web search.
@@ -312,7 +313,7 @@ class QuercleRawSearchTool(QuercleBaseTool):
     async def _arun(
         self,
         query: str,
-        format: Optional[str] = None,
+        format: RawSearchBodyFormat | None = None,
         use_safeguard: Optional[bool] = None,
     ) -> str:
         """Execute an asynchronous raw web search.
@@ -351,7 +352,7 @@ class QuercleExtractTool(QuercleBaseTool):
         self,
         url: str,
         query: str,
-        format: Optional[str] = None,
+        format: ExtractBodyFormat | None = None,
         use_safeguard: Optional[bool] = None,
     ) -> str:
         """Execute a synchronous content extraction.
@@ -375,7 +376,7 @@ class QuercleExtractTool(QuercleBaseTool):
         self,
         url: str,
         query: str,
-        format: Optional[str] = None,
+        format: ExtractBodyFormat | None = None,
         use_safeguard: Optional[bool] = None,
     ) -> str:
         """Execute an asynchronous content extraction.
